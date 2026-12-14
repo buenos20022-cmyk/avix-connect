@@ -1503,6 +1503,35 @@ class FfiModel with ChangeNotifier {
 
     if (!isCache) {
       tryUseAllMyDisplaysForTheRemoteSession(peerId);
+      avixAutoFitResolution();
+    }
+  }
+
+  // AVIX Connect: при подключении подстроить разрешение удалённого экрана под экран
+  // этого компьютера, как «Update the session resolution» в Windows App. Срабатывает,
+  // только если такой размер есть среди режимов удалённого экрана.
+  // Выключить: локальная опция avix-auto-fit = N.
+  avixAutoFitResolution() async {
+    if (!(isDesktop || isWebDesktop)) return;
+    if (bind.mainGetLocalOption(key: 'avix-auto-fit') == 'N') return;
+    if (_pi.currentDisplay == kAllDisplayValue || _pi.resolutions.length <= 1) {
+      return;
+    }
+    try {
+      final display = json.decode(bind.mainGetMainDisplay());
+      final w = display['w'];
+      final h = display['h'];
+      if (w is! int || h is! int) return;
+      final cur = _pi.tryGetDisplayIfNotAllDisplay();
+      if (cur != null && cur.width == w && cur.height == h) return;
+      if (!_pi.resolutions.any((r) => r.width == w && r.height == h)) return;
+      await bind.sessionChangeResolution(
+          sessionId: sessionId,
+          display: _pi.currentDisplay,
+          width: w,
+          height: h);
+    } catch (e) {
+      debugPrint('avix auto fit resolution: $e');
     }
   }
 

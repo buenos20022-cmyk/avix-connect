@@ -2515,7 +2515,27 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// AVIX Connect: наш сервер RustDesk и настройки по умолчанию, чтобы пользователю
+/// ничего не нужно было вводить. Значения по умолчанию: человек может их поменять.
+fn apply_avix_defaults() {
+    {
+        let mut s = config::DEFAULT_SETTINGS.write().unwrap();
+        s.insert("custom-rendezvous-server".to_owned(), "163.176.127.67".to_owned());
+        s.insert("relay-server".to_owned(), "163.176.127.67".to_owned());
+        s.insert(
+            "key".to_owned(),
+            "kRd7xFw8mrHbRAZIGUUovSq6KVYlIfcNVv3otxH9DDA=".to_owned(),
+        );
+    }
+    // картинка удалённого экрана вписывается в окно
+    config::DEFAULT_DISPLAY_SETTINGS
+        .write()
+        .unwrap()
+        .insert("view_style".to_owned(), "adaptive".to_owned());
+}
+
 pub fn load_custom_client() {
+    apply_avix_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
