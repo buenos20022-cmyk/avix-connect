@@ -2518,6 +2518,14 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 /// AVIX Connect: наш сервер RustDesk и настройки по умолчанию, чтобы пользователю
 /// ничего не нужно было вводить. Значения по умолчанию: человек может их поменять.
 fn apply_avix_defaults() {
+    // Своё имя программы (механизм «своего клиента» RustDesk): папка установки, служба,
+    // настройки и окна называются AVIXConnect и не пересекаются с обычным RustDesk.
+    // Пробелы в имени RustDesk не допускает. На Linux от имени зависят имена процессов
+    // и файлов пакета, поэтому там оно остаётся прежним.
+    #[cfg(any(windows, target_os = "macos"))]
+    {
+        *config::APP_NAME.write().unwrap() = "AVIXConnect".to_owned();
+    }
     {
         let mut s = config::DEFAULT_SETTINGS.write().unwrap();
         s.insert("custom-rendezvous-server".to_owned(), "163.176.127.67".to_owned());

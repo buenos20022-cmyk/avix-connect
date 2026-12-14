@@ -1,12 +1,9 @@
 name: AVIX Connect build
 
-# Сборка AVIX Connect для Windows, macOS (Intel и Apple Silicon) и Linux (x86_64 и ARM).
-# Готовые файлы выкладываются в релиз с тегом avix-nightly этого репозитория.
 on:
   workflow_dispatch:
   push:
-    tags:
-      - "avix-*"
+    tags: ["avix-*"]
 
 permissions:
   contents: write
@@ -18,3 +15,25 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: "avix-nightly"
+
+  rename-assets:
+    needs: build
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Файлы релиза под именем AVIX Connect
+        run: |
+          set -e
+          mkdir assets && cd assets
+          gh release download avix-nightly -p 'rustdesk-*' || true
+          for f in rustdesk-*; do
+            [ -e "$f" ] || continue
+            case "$f" in
+              *.msi|*.sbom.json) ;;   # MSI-установщик RustDesk нашего имени не знает: не выкладываем
+              *) n="avix-connect-${f#rustdesk-}"; mv "$f" "$n"; gh release upload avix-nightly "$n" --clobber ;;
+            esac
+            gh release delete-asset avix-nightly "$f" -y || true
+          done
